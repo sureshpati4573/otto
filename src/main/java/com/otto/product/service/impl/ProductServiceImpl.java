@@ -4,6 +4,7 @@ package com.otto.product.service.impl;
 import com.otto.product.dto.ProductRequest;
 import com.otto.product.dto.ProductResponse;
 import com.otto.product.entity.Product;
+import com.otto.product.exception.ProductNotFoundException;
 import com.otto.product.repository.ProductRepository;
 import com.otto.product.service.ProductService;
 
@@ -33,27 +34,33 @@ public class ProductServiceImpl implements ProductService {
         p.setName(request.name());
         p.setDescription(request.description());
         p.setPrice(request.price());
+        p.setAvailable(
+                request.available() != null ? request.available() : true
+        );
 
         Product saved = repository.save(p);
-
-        return new ProductResponse(saved.getId(), saved.getName(), saved.getDescription(), saved.getPrice());
+        return mapToResponse(saved);
     }
 
     @Override
+    @Transactional(readOnly = true)
+//    Did not put @cacheable here as everytime we do a create operation, We need to make all entries as false
+//     In create method @CacheEvict(value = "products", allEntries = true)
     public List<ProductResponse> getAll() {
         return repository.findAll().stream()
-                .map(p -> new ProductResponse(p.getId(), p.getName(), p.getDescription(), p.getPrice()))
+                .map(this::mapToResponse)
                 .toList();
     }
 
     @Override
     @Cacheable(value = "products", key = "#id")
+    @Transactional(readOnly = true)
     public ProductResponse getById(UUID id) {
 
         Product p = repository.findById(id)
-                .orElseThrow(() -> new RuntimeException("Product not found"));
+                .orElseThrow(() -> new ProductNotFoundException(id));
 
-        return new ProductResponse(p.getId(), p.getName(), p.getDescription(), p.getPrice());
+        return mapToResponse(p);
     }
 
     @Override
@@ -61,20 +68,34 @@ public class ProductServiceImpl implements ProductService {
     public ProductResponse update(UUID id, ProductRequest request) {
 
         Product p = repository.findById(id)
-                .orElseThrow(() -> new RuntimeException("Product not found"));
+                .orElseThrow(() -> new ProductNotFoundException(id));
 
         p.setName(request.name());
         p.setDescription(request.description());
         p.setPrice(request.price());
+        p.setAvailable(
+                request.available() != null ? request.available() : true
+        );
 
-        Product saved = repository.save(p);
-
-        return new ProductResponse(saved.getId(), saved.getName(), saved.getDescription(), saved.getPrice());
+        return mapToResponse(p);
     }
 
     @Override
     @CacheEvict(value = "products", key = "#id")
     public void delete(UUID id) {
-        repository.deleteById(id);
+        Product p = repository.findById(id)
+                .orElseThrow(() -> new ProductNotFoundException(id));
+        repository.delete(p);
+    }
+
+
+    private ProductResponse mapToResponse(Product p) {
+        return new ProductResponse(
+                p.getId(),
+                p.getName(),
+                p.getDescription(),
+                p.getPrice(),
+                p.getAvailable()
+        );
     }
 }

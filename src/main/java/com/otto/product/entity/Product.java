@@ -21,6 +21,8 @@ public class Product {
     private String description;
 
     private BigDecimal price;
+    @Column(nullable = false)
+    private Boolean available = true;
 
     @CreationTimestamp
     private LocalDateTime createdAt;
@@ -39,4 +41,13 @@ public class Product {
 
     public BigDecimal getPrice() { return price; }
     public void setPrice(BigDecimal price) { this.price = price; }
+
+    public Boolean getAvailable() {
+        return available;
+    }
+
+    public void setAvailable(Boolean available) {
+        this.available = available;
+    }
+
 }
