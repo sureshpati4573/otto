@@ -12,7 +12,7 @@ The service allows users to create, update, retrieve, and delete products.
 # Tech Stack
 
 * Java 21
-* Spring Boot 3.3.5
+* Spring Boot 4.0.3
 * Spring Data JPA
 * Hibernate
 * H2 / PostgreSQL (configurable)
